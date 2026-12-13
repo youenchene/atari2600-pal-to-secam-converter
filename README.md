@@ -20,38 +20,67 @@ The converter adapts PAL and NTSC games to SECAM using a profile for each ROM. I
 
 **No ROMs are included.** Place your own ROMs in the `in/` folder. The examples use `Mogul-Maniac-1983-Amiga.a26` and `Surf-s-Up-1983-Amiga.a26`. You can start with either game. The tool matches each ROM to a profile by SHA-256, regardless of its filename.
 
-You need Python 3.10+, `curl`, `tar`, `make`, and a C++ compiler. The workflow has been tested on Apple Silicon Macs. Run these commands from the repository root:
+Choose **[OpenCode](#option-1-opencode)** for a guided workflow or **[Python](#option-2-python)** to run the converter directly. Both use the same local tools and browser review. You need Python 3.10+, `curl`, `tar`, `make`, and a C++ compiler. The workflow has been tested on Apple Silicon Macs.
+
+### Option 1: OpenCode
+
+Start [OpenCode](https://opencode.ai/docs/) from the repository root:
+
+```sh
+opencode
+```
+
+In the OpenCode prompt, run the following command to build the capture core if needed and review all `.a26` files in `in/`:
+
+```text
+/secam-review
+```
+
+To review just one game, use `/secam-review in/Mogul-Maniac-1983-Amiga.a26` instead.
+
+[Review the colors](#review-the-colors) in `out/index.html` and export the approval JSON. Then return to the OpenCode prompt and run the matching command for each approved game:
+
+```text
+/secam-build in/Mogul-Maniac-1983-Amiga.a26 ~/Downloads/Mogul-validation.json
+/secam-build in/Surf-s-Up-1983-Amiga.a26 ~/Downloads/Surf-validation.json
+```
+
+### Option 2: Python
+
+From the repository root, build the capture core once, then generate the review:
 
 ```sh
 python3 setup.py
 python3 secam.py review in/*.a26
 ```
 
-`setup.py` downloads and verifies the Stella2014 source archive, then builds a local emulator core with a video interface specific to `capture.py`. Git ignores the core, ROMs, and generated files. Each `review` run replaces `out/index.html`.
+`setup.py` downloads and verifies the Stella2014 source archive, then builds a local emulator core for `capture.py`. To review just one game, replace `in/*.a26` with its path.
 
-## Review the colors
-
-Open `out/index.html` in a browser. The page works offline without a server.
-
-1. Select a game and scene. Compare the original colors, the unmodified ROM on SECAM, and the patched ROM.
-2. Click a pixel to find its color setting. Choose from the eight SECAM colors. A setting can affect several scenes, so changing one clears all approvals for that game.
-3. Check **Approve this scene** for each scene. Click **Export approval JSON** once per game before closing the page.
-4. Apply the downloaded file to the matching ROM:
+[Review the colors](#review-the-colors) in `out/index.html` and export the approval JSON. Then run the matching command in your terminal for each approved game:
 
 ```sh
 python3 secam.py build in/Mogul-Maniac-1983-Amiga.a26 ~/Downloads/Mogul-validation.json
 python3 secam.py build in/Surf-s-Up-1983-Amiga.a26 ~/Downloads/Surf-validation.json
 ```
 
-The initial proposals use the `.preview.a26` suffix. `build` writes the approved ROM without `.preview` and a JSON log with file offsets, old and new values, and checksums. Both go in `out/`.
+## Review the colors
+
+Open `out/index.html` in a browser. The page works offline without a server. Each new review replaces this file.
+
+1. Select a game and scene. Compare the original colors, the unmodified ROM on SECAM, and the patched ROM.
+2. Click a pixel to find its color setting. Choose from the eight SECAM colors. A setting can affect several scenes, so changing one clears all approvals for that game.
+3. Check **Approve this scene** for each scene. Click **Export approval JSON** once per game before closing the page.
+4. Return to your chosen workflow and run the build command with the actual path to the downloaded JSON.
+
+## Output files
+
+Previews use the `.preview.a26` suffix. Both workflows write the approved ROM without `.preview` and a JSON log with file offsets, old and new values, and checksums to `out/`. Git ignores the core, ROMs, and generated files.
 
 Both included game profiles target NTSC releases. Use `SECAM60` in Stella to preview SECAM colors at their original frame rate:
 
 ```sh
 stella -format SECAM60 "out/Mogul Maniac [SECAM60].preview.a26"
 ```
-
-In OpenCode, `/secam-review` takes ROM paths and `/secam-build` takes a ROM path followed by its approval JSON path.
 
 ## How it works
 
