@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atelier SECAM · Atari 2600</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;padding:28px 4vw 60px;max-width:1540px;background:#101319;color:#f1f3f5;font:15px/1.5 system-ui,sans-serif}
+header,nav,.bar,.screens,.card,.actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar{justify-content:space-between}
+h1{font-size:23px;margin:0;letter-spacing:-.7px} h1:before{content:"";display:inline-block;width:28px;height:18px;margin-right:10px;background:linear-gradient(#ff6579 33%,#ffe279 33% 66%,#75e4dc 66%)}
+small,.muted,footer{color:#acb6c6} small,code{font:13px ui-monospace,monospace}
+nav{margin:24px 0 14px}button,select{font:inherit;cursor:pointer;background:#202632;color:inherit;border:1px solid #394355;padding:8px 14px;border-radius:8px}
+button:hover,select:hover{border-color:#8dd}button:disabled{opacity:.42;cursor:default}
+button.active,#export{background:#87eee0;color:#101319;border-color:transparent;font-weight:650}
+.screens{align-items:stretch;margin-top:14px}figure{background:#1b212b;margin:0;flex:1;min-width:220px;border-radius:12px;overflow:hidden}
+figcaption{padding:10px 14px;font-weight:600}canvas{display:block;width:100%;image-rendering:pixelated;cursor:crosshair;background:black}
+#scenes{gap:6px;margin:12px 0}#scenes button{font-size:14px;padding:6px 12px}
+#inspect{min-height:26px;color:#87eee0}#notes{max-width:90ch}
+.card{padding:11px 12px;background:#1a202a;border-radius:9px;gap:8px;border:1px solid transparent}
+.card.focus{border-color:#87eee0}.card select{margin-left:auto;font-size:14px;padding:6px}.chip{width:24px;height:24px;border-radius:5px;border:1px solid #ffffff50}
+#rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:7px;margin:14px 0}
+.card div{font-size:14px}.card small{display:block;font-size:12px}
+.actions{margin:16px 0;padding:16px;background:#202632;border-radius:12px}#export{margin-left:auto}
+input{accent-color:#87eee0}footer{margin-top:30px;overflow-wrap:anywhere}
+@media(max-width:770px){figure{min-width:100%}body{padding:16px}#export{margin:0}}
+</style>
+<header><h1>Atelier SECAM <small>/ ATARI 2600</small></h1><div id="tabs"></div></header>
+<nav id="scenes"></nav>
+<div class="bar"><strong id="status"></strong><small id="meta"></small></div>
+<div class="screens">
+ <figure><figcaption id="source"></figcaption><canvas></canvas></figure>
+ <figure><figcaption>SECAM · sans correction</figcaption><canvas></canvas></figure>
+ <figure><figcaption id="result"></figcaption><canvas></canvas></figure>
+</div>
+<p id="inspect">Cliquez sur un pixel pour retrouver son réglage.</p>
+<p id="notes" class="muted"></p>
+<div class="actions">
+ <label><input id="seen" type="checkbox"> Valider cette scène</label>
+ <span id="counter"></span>
+ <button id="next">Scène suivante →</button>
+ <button id="export" disabled>Exporter la validation JSON</button>
+</div>
+<div class="bar"><strong>Réglages par zone</strong><label><input id="all" type="checkbox"> Toutes les zones du jeu</label><button id="reset">Rétablir la proposition</button></div>
+<p class="muted">Pastilles : original → cible. Une modification recalcule l’aperçu et remet les validations du jeu à zéro. Les choix restent en mémoire jusqu’à la fermeture de la page.</p>
+<div id="rows"></div>
+<footer id="info"></footer>
+<script>
+const {games,palettes}=/*DATA*/;
+const $=id=>document.getElementById(id);
+const names=['Noir','Bleu','Rouge','Magenta','Vert','Cyan','Jaune','Blanc'];
+const hex=v=>'$'+v.toString(16).toUpperCase().padStart(2,'0');
+const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const canvases=[...document.querySelectorAll('canvas')];
+for(const g of games){
+ g.choices=g.groups.map(x=>x.target);g.seen=new Set();g.index=0;
+ for(const f of g.frames)for(const key of ['src','mask','actual'])f[key]=decode(f[key]);
+}
+let game=games[0],frame,changed,target;
+function buttons(container,items,label,active,choose){
+ $(container).replaceChildren(...items.map((item,i)=>{
+  const b=document.createElement('button');b.textContent=label(item);
+  b.classList.toggle('active',active(item,i));b.onclick=()=>{choose(item,i);render()};return b;
+ }));
+}
+function draw(canvas,pixels,palette){
+ canvas.width=160;canvas.height=pixels.length/160;
+ const ctx=canvas.getContext('2d'),image=ctx.createImageData(160,canvas.height);
+ const colors=palette.map(s=>parseInt(s,16));
+ pixels.forEach((v,i)=>{
+  const rgb=colors[(v>>1)%colors.length];
+  image.data.set([rgb>>16,(rgb>>8)&255,rgb&255,255],i*4);
+ });ctx.putImageData(image,0,0);
+}
+function review(){
+ $('seen').checked=game.seen.has(game.index);
+ $('counter').textContent=`${game.seen.size} / ${game.frames.length} scènes`;
+ $('export').disabled=game.seen.size!==game.frames.length;
+ buttons('scenes',game.frames,f=>(game.seen.has(game.frames.indexOf(f))?'✓ ':'')+f.label,
+         (_,i)=>i===game.index,(_,i)=>game.index=i);
+}
+function settings(){
+ const visible=new Set(frame.mask);
+ const rows=[];
+ game.groups.forEach((g,i)=>{
+  if(!$('all').checked&&!visible.has(i+1))return;
+  const row=document.createElement('div');row.className='card';row.id='g'+i;
+  row.title='Offsets fichier : '+g.offsets.map(hex).join(', ');
+  const label=document.createElement('div');label.textContent=g.label;
+  const hint=document.createElement('small');
+  hint.textContent=hex(g.code)+' · '+g.offsets.length+' oct.'+
+   (visible.has(i+1)?'':game.frames.some(f=>f.mask.includes(i+1))?' · hors scène':' · non observé');
+  label.append(hint);
+  for(const color of [palettes[game.standard][g.code>>1],palettes.SECAM[game.choices[i]>>1]]){
+   const chip=document.createElement('span');chip.className='chip';chip.style.background='#'+color;row.append(chip);
+  }
+  const menu=document.createElement('select');menu.setAttribute('aria-label',g.label+' '+hex(g.code));
+  names.forEach((name,n)=>menu.add(new Option(hex(n*2)+' '+name,n*2)));
+  menu.value=game.choices[i];
+  menu.onchange=()=>{game.choices[i]=Number(menu.value);game.seen.clear();render();$('g'+i).querySelector('select').focus({preventScroll:true})};
+  row.append(label,menu);rows.push(row);
+ });$('rows').replaceChildren(...rows);
+}
+function render(){
+ frame=game.frames[game.index];changed=game.groups.some((g,i)=>game.choices[i]!==g.target);
+ target=changed?frame.src.map((v,i)=>{
+  const j=frame.mask[i]-1;if(j<0)return v&14;
+  return (game.choices[j]+v-game.groups[j].code)&14;
+ }):frame.actual;
+ buttons('tabs',games,g=>g.name,g=>g===game,g=>game=g);
+ $('source').textContent='Original · '+game.standard;
+ $('result').textContent=changed?'SECAM · aperçu personnalisé':'SECAM · ROM corrigée';
+ $('status').textContent=game.name+' / '+frame.label;
+ $('meta').textContent=`Image ${frame.number} · ${game.lines} lignes (médiane) · ${game.mode}`;
+ $('notes').textContent=game.note;
+ $('inspect').textContent='Cliquez sur un pixel pour retrouver son réglage.';
+ $('info').textContent='Source SHA-256 : '+game.sha+' · Émulation Stella2014, palettes Stella. La validation porte sur les captures présentées. Après export, appliquer le JSON avec python3 secam.py build (voir README).';
+ draw(canvases[0],frame.src,palettes[game.standard]);draw(canvases[1],frame.src,palettes.SECAM);draw(canvases[2],target,palettes.SECAM);
+ settings();review();
+}
+for(const canvas of canvases)canvas.onclick=e=>{
+ const r=canvas.getBoundingClientRect();
+ const i=Math.floor((e.clientY-r.top)*canvas.height/r.height)*160+Math.floor((e.clientX-r.left)*160/r.width);
+ const j=frame.mask[i]-1,v=frame.src[i];
+ $('inspect').textContent=`${hex(v)} · brut ${hex(v&14)} → ${hex(target[i])} ${names[target[i]>>1]} · `+(j<0?'pixel hors patch':game.groups[j].label);
+ document.querySelectorAll('.focus').forEach(el=>el.classList.remove('focus'));
+ if(j>=0){$('g'+j).classList.add('focus');$('g'+j).scrollIntoView({block:'nearest'})}
+};
+$('seen').onchange=()=>{if($('seen').checked)game.seen.add(game.index);else game.seen.delete(game.index);review()};
+$('next').onclick=()=>{game.index=(game.index+1)%game.frames.length;render()};
+$('all').onchange=settings;
+$('reset').onclick=()=>{game.choices=game.groups.map(g=>g.target);game.seen.clear();render()};
+$('export').onclick=()=>{
+ const {sha,review,choices}=game;
+ const blob=new Blob([JSON.stringify({sha,review,choices,approved:true},null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=game.name.split(' ')[0].replace('’s','')+'-validation.json';a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+render();
+</script>
+</html>

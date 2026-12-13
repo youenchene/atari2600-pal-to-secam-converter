@@ -1,0 +1,9 @@
+.komla-files/
+.core*
+.palette
+.qa/
+*.a26
+*.bin
+out/
+__pycache__/
+.DS_Store
