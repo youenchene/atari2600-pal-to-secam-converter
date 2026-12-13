@@ -14,13 +14,13 @@ The converter adapts PAL and NTSC games to SECAM using a profile for each ROM. I
 
 ## Getting started
 
-**No ROMs are included.** Create a `.komla-files/` directory and place your own ROMs there. The examples use `Mogul-Maniac-1983-Amiga.a26` and `Surf-s-Up-1983-Amiga.a26`. You can start with either game. The tool matches each ROM to a profile by SHA-256, regardless of its filename.
+**No ROMs are included.** Place your own ROMs in the `in/` folder. The examples use `Mogul-Maniac-1983-Amiga.a26` and `Surf-s-Up-1983-Amiga.a26`. You can start with either game. The tool matches each ROM to a profile by SHA-256, regardless of its filename.
 
 You need Python 3.10+, `curl`, `tar`, `make`, and a C++ compiler. The workflow has been tested on Apple Silicon Macs. Run these commands from the repository root:
 
 ```sh
 python3 setup.py
-python3 secam.py review .komla-files/*.a26
+python3 secam.py review in/*.a26
 ```
 
 `setup.py` downloads and verifies the Stella2014 source archive, then builds a local emulator core with a video interface specific to `capture.py`. Git ignores the core, ROMs, and generated files. Each `review` run replaces `out/index.html`.
@@ -35,8 +35,8 @@ Open `out/index.html` in a browser. The page works offline without a server.
 4. Apply the downloaded file to the matching ROM:
 
 ```sh
-python3 secam.py build .komla-files/Mogul-Maniac-1983-Amiga.a26 ~/Downloads/Mogul-validation.json
-python3 secam.py build .komla-files/Surf-s-Up-1983-Amiga.a26 ~/Downloads/Surf-validation.json
+python3 secam.py build in/Mogul-Maniac-1983-Amiga.a26 ~/Downloads/Mogul-validation.json
+python3 secam.py build in/Surf-s-Up-1983-Amiga.a26 ~/Downloads/Surf-validation.json
 ```
 
 The initial proposals use the `.preview.a26` suffix. `build` writes the approved ROM without `.preview` and a JSON log with file offsets, old and new values, and checksums. Both go in `out/`.

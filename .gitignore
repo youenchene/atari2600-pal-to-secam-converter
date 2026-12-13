@@ -1,4 +1,5 @@
-.komla-files/
+/in/*
+!/in/.gitkeep
 .core*
 .palette
 .qa/

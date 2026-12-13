@@ -35,7 +35,7 @@ class ColorTests(unittest.TestCase):
         self.assertEqual(set(base64.b64decode(frames[0]["actual"])), {8})
 
     def test_local_games(self):
-        games = list(Path(".komla-files").glob("*-1983-Amiga.a26"))
+        games = list(Path("in").glob("*-1983-Amiga.a26"))
         if not games:
             self.skipTest("No local ROMs found")
         for path in games:
