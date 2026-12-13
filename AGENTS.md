@@ -1,7 +1,8 @@
-# Atelier SECAM
+# SECAM Workshop
 
-- Périmètre : couleurs uniquement. Conserver instructions, synchronisation, entrées et son. Vérifier pour chaque octet modifié que `(avant ^ après) & 0xF1 == 0`.
-- Travailler depuis la racine. Garder les cartouches originales en lecture seule et les sorties dans `out/`. Versionner les profils, jamais les ROM ou captures.
-- Nouvelle empreinte : suivre « Ajouter une cartouche » dans `README.md`. Confirmer le rôle de chaque offset avant de le déclarer. Une occurrence d’un octet de couleur ne prouve rien à elle seule.
-- Après modification : lancer `python3 -m unittest -v` puis régénérer la revue des jeux concernés. Vérifier le contraste des objets jouables, des scores et des fonds. Rapporter les scènes ou couleurs sans couverture.
-- La validation appartient à l’humain. Fournir `out/index.html` et les propositions. Utiliser `build` uniquement avec le JSON exporté par l’utilisateur pour ce dump. Si les captures divergent, corriger le profil et refaire la revue.
+- Use English for documentation, comments, commands, and user-facing text.
+- Change colors only. Preserve instructions, timing, input, and audio. Verify `(before ^ after) & 0xF1 == 0` for every changed byte.
+- Work from the repository root. Treat source cartridges as read-only and write outputs to `out/`. Keep ROMs and generated reviews out of Git. Only publish screenshots explicitly requested for documentation.
+- For an unknown checksum, follow “Add a cartridge” in `README.md`. Confirm each offset’s role in the disassembly before adding it. A matching byte value alone is insufficient.
+- After changes, run `python3 -m unittest -v`, then regenerate the review for affected games. Check gameplay objects and scores against their backgrounds. Report any scenes or colors without coverage.
+- Leave approval to the human reviewer. Provide `out/index.html` and the previews. Run `build` only with the reviewer’s exported JSON for that ROM. If the captures diverge, correct the profile and repeat the review.

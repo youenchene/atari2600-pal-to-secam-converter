@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Atelier SECAM · Atari 2600</title>
+<title>SECAM Workshop · Atari 2600</title>
 <style>
 *{box-sizing:border-box}
 body{margin:auto;padding:28px 4vw 60px;max-width:1540px;background:#101319;color:#f1f3f5;font:15px/1.5 system-ui,sans-serif}
@@ -25,30 +25,30 @@ figcaption{padding:10px 14px;font-weight:600}canvas{display:block;width:100%;ima
 input{accent-color:#87eee0}footer{margin-top:30px;overflow-wrap:anywhere}
 @media(max-width:770px){figure{min-width:100%}body{padding:16px}#export{margin:0}}
 </style>
-<header><h1>Atelier SECAM <small>/ ATARI 2600</small></h1><div id="tabs"></div></header>
+<header><h1>SECAM Workshop <small>/ ATARI 2600</small></h1><div id="tabs"></div></header>
 <nav id="scenes"></nav>
 <div class="bar"><strong id="status"></strong><small id="meta"></small></div>
 <div class="screens">
  <figure><figcaption id="source"></figcaption><canvas></canvas></figure>
- <figure><figcaption>SECAM · sans correction</figcaption><canvas></canvas></figure>
+ <figure><figcaption>SECAM · unpatched</figcaption><canvas></canvas></figure>
  <figure><figcaption id="result"></figcaption><canvas></canvas></figure>
 </div>
-<p id="inspect">Cliquez sur un pixel pour retrouver son réglage.</p>
+<p id="inspect">Click a pixel to find its color setting.</p>
 <p id="notes" class="muted"></p>
 <div class="actions">
- <label><input id="seen" type="checkbox"> Valider cette scène</label>
+ <label><input id="seen" type="checkbox"> Approve this scene</label>
  <span id="counter"></span>
- <button id="next">Scène suivante →</button>
- <button id="export" disabled>Exporter la validation JSON</button>
+ <button id="next">Next scene →</button>
+ <button id="export" disabled>Export approval JSON</button>
 </div>
-<div class="bar"><strong>Réglages par zone</strong><label><input id="all" type="checkbox"> Toutes les zones du jeu</label><button id="reset">Rétablir la proposition</button></div>
-<p class="muted">Pastilles : original → cible. Une modification recalcule l’aperçu et remet les validations du jeu à zéro. Les choix restent en mémoire jusqu’à la fermeture de la page.</p>
+<div class="bar"><strong>Color groups</strong><label><input id="all" type="checkbox"> Show all groups</label><button id="reset">Restore suggested colors</button></div>
+<p class="muted">Swatches: original → target. Changing a color updates the preview and clears all scene approvals for this game. Export your choices before closing the page.</p>
 <div id="rows"></div>
 <footer id="info"></footer>
 <script>
 const {games,palettes}=/*DATA*/;
 const $=id=>document.getElementById(id);
-const names=['Noir','Bleu','Rouge','Magenta','Vert','Cyan','Jaune','Blanc'];
+const names=['Black','Blue','Red','Magenta','Green','Cyan','Yellow','White'];
 const hex=v=>'$'+v.toString(16).toUpperCase().padStart(2,'0');
 const decode=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const canvases=[...document.querySelectorAll('canvas')];
@@ -74,7 +74,7 @@ function draw(canvas,pixels,palette){
 }
 function review(){
  $('seen').checked=game.seen.has(game.index);
- $('counter').textContent=`${game.seen.size} / ${game.frames.length} scènes`;
+ $('counter').textContent=`${game.seen.size} / ${game.frames.length} scenes`;
  $('export').disabled=game.seen.size!==game.frames.length;
  buttons('scenes',game.frames,f=>(game.seen.has(game.frames.indexOf(f))?'✓ ':'')+f.label,
          (_,i)=>i===game.index,(_,i)=>game.index=i);
@@ -88,8 +88,8 @@ function settings(){
   row.title='Offsets fichier : '+g.offsets.map(hex).join(', ');
   const label=document.createElement('div');label.textContent=g.label;
   const hint=document.createElement('small');
-  hint.textContent=hex(g.code)+' · '+g.offsets.length+' oct.'+
-   (visible.has(i+1)?'':game.frames.some(f=>f.mask.includes(i+1))?' · hors scène':' · non observé');
+  hint.textContent=hex(g.code)+' · '+g.offsets.length+(g.offsets.length===1?' byte':' bytes')+
+   (visible.has(i+1)?'':game.frames.some(f=>f.mask.includes(i+1))?' · other scenes':' · not observed');
   label.append(hint);
   for(const color of [palettes[game.standard][g.code>>1],palettes.SECAM[game.choices[i]>>1]]){
    const chip=document.createElement('span');chip.className='chip';chip.style.background='#'+color;row.append(chip);
@@ -109,12 +109,12 @@ function render(){
  }):frame.actual;
  buttons('tabs',games,g=>g.name,g=>g===game,g=>game=g);
  $('source').textContent='Original · '+game.standard;
- $('result').textContent=changed?'SECAM · aperçu personnalisé':'SECAM · ROM corrigée';
+ $('result').textContent=changed?'SECAM · custom preview':'SECAM · patched ROM';
  $('status').textContent=game.name+' / '+frame.label;
- $('meta').textContent=`Image ${frame.number} · ${game.lines} lignes (médiane) · ${game.mode}`;
+ $('meta').textContent=`Frame ${frame.number} · ${game.lines} scanlines (median) · ${game.mode}`;
  $('notes').textContent=game.note;
- $('inspect').textContent='Cliquez sur un pixel pour retrouver son réglage.';
- $('info').textContent='Source SHA-256 : '+game.sha+' · Émulation Stella2014, palettes Stella. La validation porte sur les captures présentées. Après export, appliquer le JSON avec python3 secam.py build (voir README).';
+ $('inspect').textContent='Click a pixel to find its color setting.';
+ $('info').textContent='Source SHA-256: '+game.sha+' · Stella2014 emulation and Stella palettes. Approval covers only the scenes shown. Apply the exported JSON with python3 secam.py build (see README).';
  draw(canvases[0],frame.src,palettes[game.standard]);draw(canvases[1],frame.src,palettes.SECAM);draw(canvases[2],target,palettes.SECAM);
  settings();review();
 }
@@ -122,7 +122,7 @@ for(const canvas of canvases)canvas.onclick=e=>{
  const r=canvas.getBoundingClientRect();
  const i=Math.floor((e.clientY-r.top)*canvas.height/r.height)*160+Math.floor((e.clientX-r.left)*160/r.width);
  const j=frame.mask[i]-1,v=frame.src[i];
- $('inspect').textContent=`${hex(v)} · brut ${hex(v&14)} → ${hex(target[i])} ${names[target[i]>>1]} · `+(j<0?'pixel hors patch':game.groups[j].label);
+ $('inspect').textContent=`${hex(v)} · raw ${hex(v&14)} → ${hex(target[i])} ${names[target[i]>>1]} · `+(j<0?'unpatched pixel':game.groups[j].label);
  document.querySelectorAll('.focus').forEach(el=>el.classList.remove('focus'));
  if(j>=0){$('g'+j).classList.add('focus');$('g'+j).scrollIntoView({block:'nearest'})}
 };

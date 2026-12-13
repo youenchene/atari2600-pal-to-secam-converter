@@ -1,59 +1,75 @@
-# Atelier SECAM · Atari 2600
+# Atari 2600 PAL to SECAM Converter
 
-Adapter **uniquement les couleurs** d’une cartouche PAL ou NTSC aux huit couleurs SECAM. La ROM conserve sa taille et son rythme. `SECAM60` désigne dans Stella la palette SECAM avec la cadence d’origine des deux jeux pris en charge.
+I started this project because I was frustrated by how ugly some PAL games looked on a SECAM Atari 2600. I wanted to keep the games exactly as they played and give them colors that made sense on an eight-color console.
 
-## Premier lancement
+## Why is the snow yellow?
 
-**Aucune ROM n’est distribuée.** Placez vos propres fichiers dans `.komla-files/`, puis suivez les [étapes de construction](#reconstruire). Les exemples utilisent `Mogul-Maniac-1983-Amiga.a26` et `Surf-s-Up-1983-Amiga.a26`. Un seul fichier suffit. Le profil est sélectionné par empreinte SHA-256, indépendamment du nom.
+*Mogul Maniac* shows what goes wrong. On SECAM, the sky turns bright green, the snow turns yellow, and both sets of slalom gates turn magenta. That last one matters when you're trying to pick your line down the slope.
 
-## Valider les deux propositions
+![The same Mogul Maniac slalom frame in three palettes: original NTSC, unpatched SECAM with yellow snow and identical magenta gates, and patched SECAM with white snow and distinct red and blue gates.](docs/images/mogul-maniac.png)
 
-Ouvrir `out/index.html` dans un navigateur après avoir lancé `review`. La page générée est autonome, sans serveur.
+*Frame 780, captured in Stella2014. This example uses the NTSC release. The same palette mismatch affects PAL games.*
 
-1. Choisir le jeu puis une scène. Comparer l’original, l’original affiché en SECAM et la ROM corrigée. Cliquer sur un pixel pour retrouver son réglage. Les menus proposent les huit couleurs. Un réglage peut concerner plusieurs scènes.
-2. Cocher « Valider cette scène » pour chaque image. Un changement de couleur annule les coches du jeu. Exporter le JSON avant de fermer la page, une fois par jeu.
-3. Depuis la racine du dépôt, appliquer chaque fichier téléchargé :
+The converter adapts PAL and NTSC games to SECAM using a profile for each ROM. In this example, changing **eight bytes** brings back the blue sky, white snow, and distinct red and blue gates. Only color bits change. ROM size and frame timing stay the same.
+
+## Getting started
+
+**No ROMs are included.** Create a `.komla-files/` directory and place your own ROMs there. The examples use `Mogul-Maniac-1983-Amiga.a26` and `Surf-s-Up-1983-Amiga.a26`. You can start with either game. The tool matches each ROM to a profile by SHA-256, regardless of its filename.
+
+You need Python 3.10+, `curl`, `tar`, `make`, and a C++ compiler. The workflow has been tested on Apple Silicon Macs. Run these commands from the repository root:
+
+```sh
+python3 setup.py
+python3 secam.py review .komla-files/*.a26
+```
+
+`setup.py` downloads and verifies the Stella2014 source archive, then builds a local emulator core with a video interface specific to `capture.py`. Git ignores the core, ROMs, and generated files. Each `review` run replaces `out/index.html`.
+
+## Review the colors
+
+Open `out/index.html` in a browser. The page works offline without a server.
+
+1. Select a game and scene. Compare the original colors, the unmodified ROM on SECAM, and the patched ROM.
+2. Click a pixel to find its color setting. Choose from the eight SECAM colors. A setting can affect several scenes, so changing one clears all approvals for that game.
+3. Check **Approve this scene** for each scene. Click **Export approval JSON** once per game before closing the page.
+4. Apply the downloaded file to the matching ROM:
 
 ```sh
 python3 secam.py build .komla-files/Mogul-Maniac-1983-Amiga.a26 ~/Downloads/Mogul-validation.json
 python3 secam.py build .komla-files/Surf-s-Up-1983-Amiga.a26 ~/Downloads/Surf-validation.json
 ```
 
-Dans `out/`, les `.preview.a26` sont les propositions initiales. `build` écrit les versions validées sans `.preview` et un journal JSON des offsets, valeurs avant/après et empreintes. Pour jouer, forcer la palette dans Stella, par exemple :
+The initial proposals use the `.preview.a26` suffix. `build` writes the approved ROM without `.preview` and a JSON log with file offsets, old and new values, and checksums. Both go in `out/`.
+
+Both included game profiles target NTSC releases. Use `SECAM60` in Stella to preview SECAM colors at their original frame rate:
 
 ```sh
 stella -format SECAM60 "out/Mogul Maniac [SECAM60].preview.a26"
 ```
 
-## Reconstruire
+In OpenCode, `/secam-review` takes ROM paths and `/secam-build` takes a ROM path followed by its approval JSON path.
 
-Python 3.10+, `curl`, `tar`, `make`, compilateur C++ (testé sur macOS Apple Silicon). `setup.py` télécharge et vérifie l’archive de Stella2014, puis compile une copie locale instrumentée pour la capture. L’interface vidéo de cette copie est réservée à `capture.py`.
+## How it works
 
-```sh
-python3 setup.py
-python3 secam.py review .komla-files/*.a26
-python3 -m unittest -v
-```
+The TIA color registers are `COLUP0`, `COLUP1`, `COLUPF`, and `COLUBK` (`$06`–`$09`). On SECAM, only bits 1–3 select the color. For example, `$88` is blue on NTSC but selects `$08` (green) on SECAM. Changing it to `$82` restores blue while preserving every other bit, including bit 0. The RGB swatches represent emulator output.
 
-Les ROM, les captures et le cœur compilé sont locaux et ignorés par Git. La revue remplace `out/index.html`. Les commandes OpenCode `/secam-review` et `/secam-build` acceptent respectivement les chemins des ROM et la paire ROM/JSON.
+Profiles use file offsets, including for both banks of Surf’s Up. The proposed colors prioritize gameplay contrast: red and blue gates against white snow, or a yellow surfer against blue or cyan water. Mogul Maniac’s animated title also reads program bytes as colors. The patch leaves those bytes intact.
 
-## Méthode et limites
+Each scenario replays the same inputs from startup. Additional runs shift the colors of individual groups to identify which pixels they affect. The browser uses these pixel masks to preview edits. `build` checks the review ID, replays the patched ROM, compares each captured SECAM pixel against the preview, and checks the scanline count of every frame.
 
-Le TIA utilise les registres `COLUP0`, `COLUP1`, `COLUPF`, `COLUBK` ($06–$09). En SECAM, seuls les bits 1 à 3 sélectionnent la couleur. Par exemple, `$88` (bleu NTSC) donne `$08` (vert SECAM) ; le remplacer par `$82` sélectionne le bleu. Chaque patch conserve les autres bits, y compris le bit 0. La palette RVB est une représentation d’émulateur.
+Nonlinear color effects can cause verification to fail. Visual approval covers only the captured scenes. Select **Show all groups** to see which groups never appeared in the captures.
 
-Les profils sont liés au SHA-256 de chaque dump. Les offsets sont des positions de fichier, y compris pour les deux banques de Surf’s Up. Les propositions privilégient les contrastes utiles : neige blanche, portes rouges et bleues, surfeur jaune sur mer bleue ou cyan. Les lettres de Mogul Maniac utilisent aussi des octets de programme comme couleurs : le patch laisse ces lectures intactes.
+## Add a cartridge
 
-Chaque scénario rejoue les mêmes entrées depuis le démarrage. Des exécutions supplémentaires décalent les couleurs par groupe pour identifier les pixels touchés. Le navigateur utilise ces masques pour simuler les retouches. `build` rejoue la ROM modifiée, compare chaque pixel SECAM à la prédiction, vérifie les lignes de chaque image et l’identité de la revue. Les effets non linéaires peuvent faire échouer cette vérification. La couverture se limite aux scènes capturées ; « Toutes les zones » signale les groupes non observés.
+1. Run `python3 secam.py inspect path/to/game.a26` to get the checksum, estimated frame rate, and possible `LDA #… / STA COLU…` sequences. Frame rate alone cannot distinguish PAL60 from NTSC. Confirm the source palette against documentation for the specific release.
+2. Check TIA writes in the disassembly. Trace them to constants or tables and exclude bytes shared with game logic.
+3. Register a profile in `PROFILES` in `profiles.py`. Set `standard` to `"PAL"` or `"NTSC"`. Use `group` for offsets or inclusive ranges sharing a source color index and choose an even target value from 0 to 14. Use `gradient` to split a table by source index.
+4. Map frame numbers (starting at 1) to scene names in `shots`. Each `keys` entry is `[start, end, button]`, inclusive. Libretro button IDs are fire `0`, reset `3`, and up/down/left/right `4`–`7`.
+5. Run `python3 -m unittest -v`, regenerate the review, and check gameplay contrast. The PAL test uses a synthetic 312-line ROM. The two game profiles use NTSC.
 
-## Ajouter une cartouche
+## References
 
-1. `python3 secam.py inspect chemin/jeu.a26` donne l’empreinte, la cadence et des pistes `LDA #… / STA COLU…`. La cadence seule ne distingue pas PAL60 de NTSC. Confirmer la palette source avec la documentation de la version.
-2. Vérifier au désassemblage les écritures TIA, remonter aux constantes ou tables, exclure les données partagées avec la logique. Dans `profiles.py`, ajouter un profil à `PROFILES` avec `standard="PAL"` ou `"NTSC"`. `group` prend une valeur cible paire de 0 à 14 et des offsets ou intervalles inclusifs d’un même indice. `gradient` sépare une table par indice. `shots` associe numéros d’image (dès 1) et libellés ; `keys` contient `[début, fin, bouton]` inclusifs (libretro : feu 0, reset 3, haut/bas/gauche/droite 4 à 7).
-3. Relancer `review`, inspecter les écrans et tester les situations de jeu. Le test PAL utilise une petite ROM synthétique à 312 lignes. Les deux exemples commerciaux sont NTSC.
-
-## Références
-
-- [Tables TIA NTSC, PAL et SECAM](https://www.qotile.net/minidig/docs/tia_color.html) : 128, 104 et 8 couleurs distinctes.
-- [Stella, PaletteHandler.cxx](https://github.com/stella-emu/stella/blob/b0778f7237c22c6beadfbbdaa306cafd5ae1e265/src/common/PaletteHandler.cxx) : `palettes.json` reprend les entrées paires des tables standard actives, avant réglages d’affichage, huit premières pour SECAM. © Bradford W. Mott, Stephen Anthony et l’équipe Stella, [GPL v2](https://github.com/stella-emu/stella/blob/b0778f7237c22c6beadfbbdaa306cafd5ae1e265/License.txt).
-- [Stella, formats d’affichage](https://github.com/stella-emu/stella/blob/master/src/emucore/Console.cxx) et [identification des cartouches](https://github.com/stella-emu/stella/blob/master/src/emucore/DefProps.hxx).
-- [Stella2014-libretro, version du moteur de capture](https://github.com/libretro/stella2014-libretro/tree/7d1361e407e63f29e52892655069e5fb4096e691).
+- [NTSC, PAL, and SECAM TIA color tables](https://www.qotile.net/minidig/docs/tia_color.html): 128, 104, and 8 distinct colors.
+- [Stella, PaletteHandler.cxx](https://github.com/stella-emu/stella/blob/b0778f7237c22c6beadfbbdaa306cafd5ae1e265/src/common/PaletteHandler.cxx): `palettes.json` uses the even entries of the active standard tables before display adjustments, taking the first eight for SECAM. © Bradford W. Mott, Stephen Anthony, and the Stella team, [GPL v2](https://github.com/stella-emu/stella/blob/b0778f7237c22c6beadfbbdaa306cafd5ae1e265/License.txt).
+- Stella [display formats](https://github.com/stella-emu/stella/blob/master/src/emucore/Console.cxx) and [cartridge identification](https://github.com/stella-emu/stella/blob/master/src/emucore/DefProps.hxx).
+- [Stella2014-libretro capture core revision](https://github.com/libretro/stella2014-libretro/tree/7d1361e407e63f29e52892655069e5fb4096e691).

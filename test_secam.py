@@ -19,14 +19,14 @@ class ColorTests(unittest.TestCase):
                 patch(source, groups, [invalid] * 256)
 
     def test_pal(self):
-        # 6507 : VSYNC sur 3 lignes, COLUBK = $57, deux boucles WSYNC.
+        # 6507: three VSYNC lines, COLUBK = $57, two WSYNC loops.
         rom = bytearray(4096)
         code = bytes.fromhex("78 d8 a9 02 85 00 85 02 85 02 85 02 a9 00 85 00 "
                              "85 01 a9 57 85 09 a2 ff 85 02 ca d0 fb a2 36 "
                              "85 02 ca d0 fb 4c 02 f0")
         rom[:len(code)] = code
         rom[-4:] = bytes.fromhex("00 f0 00 f0")
-        p = dict(standard="PAL", shots={40: "Fond"}, keys=[])
+        p = dict(standard="PAL", shots={40: "Background"}, keys=[])
         groups = [dict(offsets=[19], code=0x56, target=8)]
         output, lines, frames = simulate(bytes(rom), p, groups)
         self.assertEqual(lines, 312)
@@ -37,7 +37,7 @@ class ColorTests(unittest.TestCase):
     def test_local_games(self):
         games = list(Path(".komla-files").glob("*-1983-Amiga.a26"))
         if not games:
-            self.skipTest("ROM locales absentes")
+            self.skipTest("No local ROMs found")
         for path in games:
             with self.subTest(path=path):
                 source, p, groups = load(path)

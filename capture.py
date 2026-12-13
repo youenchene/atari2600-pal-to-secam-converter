@@ -1,4 +1,4 @@
-"""Exécute un scénario dans un processus Stella2014 isolé."""
+"""Run a scenario in an isolated Stella2014 process."""
 import base64
 import ctypes as c
 import json
@@ -37,12 +37,12 @@ def run(rom, shots, keys):
     game = Game(b"cart.a26", rom, len(rom), None)
     core.retro_load_game.restype = c.c_bool
     if not core.retro_load_game(c.byref(game)):
-        raise SystemExit("Cartouche refusée par Stella")
+        raise SystemExit("Stella rejected the cartridge")
     for frame in range(1, max(shots) + 1):
         pressed = {key for start, end, key in keys if start <= frame <= end}
         core.retro_run()
     if len(frames) != len(shots):
-        raise SystemExit("Capture incomplète")
+        raise SystemExit("Incomplete capture")
     core.retro_unload_game()
     core.retro_deinit()
     return {"frames": frames, "lines": lines}
