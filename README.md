@@ -7,8 +7,8 @@ I started this project because I was frustrated by how ugly some PAL games looke
 *Mogul Maniac* shows what goes wrong. On SECAM, the sky turns bright green, the snow turns yellow, and both sets of slalom gates turn magenta. That last one matters when you're trying to pick your line down the slope.
 
 <p align="center">
-  <a href="docs/images/mogul-maniac.png">
-    <img src="docs/images/mogul-maniac.png" width="720" alt="Mogul Maniac: original NTSC, unpatched SECAM with yellow snow and magenta gates, and patched SECAM with white snow and red and blue gates.">
+  <a href="docs/images/mogul-maniac-4x3.png">
+    <img src="docs/images/mogul-maniac-4x3.png" width="720" alt="Mogul Maniac: original NTSC, unpatched SECAM with yellow snow and magenta gates, and patched SECAM with white snow and red and blue gates.">
   </a>
 </p>
 
