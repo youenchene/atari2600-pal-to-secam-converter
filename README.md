@@ -8,7 +8,7 @@ I started this project because I was frustrated by how ugly some PAL games looke
 
 ![The same Mogul Maniac slalom frame in three palettes: original NTSC, unpatched SECAM with yellow snow and identical magenta gates, and patched SECAM with white snow and distinct red and blue gates.](docs/images/mogul-maniac.png)
 
-*Frame 780, captured in Stella2014. This example uses the NTSC release. The same palette mismatch affects PAL games.*
+*Frame 780, captured in Stella2014 and displayed at the TV’s 4:3 aspect ratio. This example uses the NTSC release. The same palette mismatch affects PAL games.*
 
 The converter adapts PAL and NTSC games to SECAM using a profile for each ROM. In this example, changing **eight bytes** brings back the blue sky, white snow, and distinct red and blue gates. Only color bits change. ROM size and frame timing stay the same.
 

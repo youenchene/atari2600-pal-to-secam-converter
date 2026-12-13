@@ -14,7 +14,7 @@ nav{margin:24px 0 14px}button,select{font:inherit;cursor:pointer;background:#202
 button:hover,select:hover{border-color:#8dd}button:disabled{opacity:.42;cursor:default}
 button.active,#export{background:#87eee0;color:#101319;border-color:transparent;font-weight:650}
 .screens{align-items:stretch;margin-top:14px}figure{background:#1b212b;margin:0;flex:1;min-width:220px;border-radius:12px;overflow:hidden}
-figcaption{padding:10px 14px;font-weight:600}canvas{display:block;width:100%;image-rendering:pixelated;cursor:crosshair;background:black}
+figcaption{padding:10px 14px;font-weight:600}canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;image-rendering:pixelated;cursor:crosshair;background:black}
 #scenes{gap:6px;margin:12px 0}#scenes button{font-size:14px;padding:6px 12px}
 #inspect{min-height:26px;color:#87eee0}#notes{max-width:90ch}
 .card{padding:11px 12px;background:#1a202a;border-radius:9px;gap:8px;border:1px solid transparent}
@@ -63,8 +63,18 @@ function buttons(container,items,label,active,choose){
   b.classList.toggle('active',active(item,i));b.onclick=()=>{choose(item,i);render()};return b;
  }));
 }
-function draw(canvas,pixels,palette){
- canvas.width=160;canvas.height=pixels.length/160;
+function rightBorder(pixels){
+ // Match the TIA's eight-clock left blanking strip without cropping gameplay.
+ for(let row=0;row<pixels.length;row+=160){
+  for(let x=0;x<8;x++)if(pixels[row+x])return 0;
+ }
+ for(let x=159;x>=152;x--){
+  for(let i=x;i<pixels.length;i+=160)if(pixels[i])return x-151;
+ }
+ return 0;
+}
+function draw(canvas,pixels,palette,padding){
+ canvas.width=160+padding;canvas.height=pixels.length/160;
  const ctx=canvas.getContext('2d'),image=ctx.createImageData(160,canvas.height);
  const colors=palette.map(s=>parseInt(s,16));
  pixels.forEach((v,i)=>{
@@ -115,12 +125,17 @@ function render(){
  $('notes').textContent=game.note;
  $('inspect').textContent='Click a pixel to find its color setting.';
  $('info').textContent='Source SHA-256: '+game.sha+' · Stella2014 emulation and Stella palettes. Approval covers only the scenes shown. Apply the exported JSON with python3 secam.py build (see README).';
- draw(canvases[0],frame.src,palettes[game.standard]);draw(canvases[1],frame.src,palettes.SECAM);draw(canvases[2],target,palettes.SECAM);
+ const padding=rightBorder(frame.src);
+ draw(canvases[0],frame.src,palettes[game.standard],padding);
+ draw(canvases[1],frame.src,palettes.SECAM,padding);
+ draw(canvases[2],target,palettes.SECAM,padding);
  settings();review();
 }
 for(const canvas of canvases)canvas.onclick=e=>{
  const r=canvas.getBoundingClientRect();
- const i=Math.floor((e.clientY-r.top)*canvas.height/r.height)*160+Math.floor((e.clientX-r.left)*160/r.width);
+ const x=Math.floor((e.clientX-r.left)*canvas.width/r.width);
+ if(x>=160)return;
+ const i=Math.floor((e.clientY-r.top)*canvas.height/r.height)*160+x;
  const j=frame.mask[i]-1,v=frame.src[i];
  $('inspect').textContent=`${hex(v)} · raw ${hex(v&14)} → ${hex(target[i])} ${names[target[i]>>1]} · `+(j<0?'unpatched pixel':game.groups[j].label);
  document.querySelectorAll('.focus').forEach(el=>el.classList.remove('focus'));
