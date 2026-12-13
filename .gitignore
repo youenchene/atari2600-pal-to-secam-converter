@@ -2,8 +2,10 @@
 .core*
 .palette
 .qa/
-*.a26
-*.bin
+*.[aA]26
+*.[bB][iI][nN]
+*.[rR][oO][mM]
+*.[zZ][iI][pP]
 out/
 __pycache__/
 .DS_Store

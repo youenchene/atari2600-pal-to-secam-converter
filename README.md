@@ -1,10 +1,14 @@
 # Atelier SECAM · Atari 2600
 
-Adapter **uniquement les couleurs** d’une cartouche PAL ou NTSC aux huit couleurs SECAM. La ROM conserve sa taille et son rythme. `SECAM60` désigne dans Stella la palette SECAM avec la cadence d’origine des deux jeux fournis.
+Adapter **uniquement les couleurs** d’une cartouche PAL ou NTSC aux huit couleurs SECAM. La ROM conserve sa taille et son rythme. `SECAM60` désigne dans Stella la palette SECAM avec la cadence d’origine des deux jeux pris en charge.
+
+## Premier lancement
+
+**Aucune ROM n’est distribuée.** Placez vos propres fichiers dans `.komla-files/`, puis suivez les [étapes de construction](#reconstruire). Les exemples utilisent `Mogul-Maniac-1983-Amiga.a26` et `Surf-s-Up-1983-Amiga.a26`. Un seul fichier suffit. Le profil est sélectionné par empreinte SHA-256, indépendamment du nom.
 
 ## Valider les deux propositions
 
-Ouvrir [out/index.html](out/index.html) dans un navigateur. La page générée est autonome, sans serveur.
+Ouvrir `out/index.html` dans un navigateur après avoir lancé `review`. La page générée est autonome, sans serveur.
 
 1. Choisir le jeu puis une scène. Comparer l’original, l’original affiché en SECAM et la ROM corrigée. Cliquer sur un pixel pour retrouver son réglage. Les menus proposent les huit couleurs. Un réglage peut concerner plusieurs scènes.
 2. Cocher « Valider cette scène » pour chaque image. Un changement de couleur annule les coches du jeu. Exporter le JSON avant de fermer la page, une fois par jeu.
